@@ -12,8 +12,8 @@ People opening a first business in Detroit often learn about permits, licensing 
 
 1. Describe the business, for example: *"Caribbean takeout on Livernois Ave, $14 plates, $40k saved."*
 2. **Live research.** The screen shows each Tavily search and every finding the agent records, with source links.
-3. **Three tough questions.** Each one cites local evidence, and claims the founder makes can be checked live mid-conversation.
-4. **"Ready to open?" report.** Four areas (Competition, Permits & compliance, Local customers & market, Money), each with 4 observable checks, plus a short list of what to do before signing a lease and **who to call**: city offices and programs found in the research, each linked to its source.
+3. **Three tough questions.** Each one cites local evidence, and claims the founder makes can be checked live mid-conversation. First-time founders aren't expected to have numbers: when money or demand comes up, the advisor brings a rough estimate built from the research (every input labeled as evidence or assumption) and asks the founder to react to one input. "I don't know yet" is accepted as honest and turned into homework, not pressed again.
+4. **"Ready to open?" report.** Four areas (Competition, Permits & compliance, Local customers & market, Money), each with 4 observable checks, plus a short list of what to do before signing a lease, **homework** (each number the founder didn't have yet and a low-cost way to find it), and **who to call**: city offices and programs found in the research, each linked to its source.
 
 ## How Claude and Tavily are used
 
@@ -36,10 +36,10 @@ People opening a first business in Detroit often learn about permits, licensing 
 
 ## Testing
 
-- `pytest -q`: 31 tests with no API calls. They cover the evidence list, quote checking, confidence labels, the budget, citation rules and contacts, plus a full session run with a fake Claude and a fake Tavily.
+- `pytest -q`: 33 tests with no API calls. They cover the evidence list, quote checking, confidence labels, the budget, citation rules, contacts and homework, plus a full session run with a fake Claude and a fake Tavily.
 - `python -m evals.run`: 8 Detroit test pitches with **risks written by a human before any run**, a reworded pair, a false-claim pitch (barber licensing), a prompt-injection pitch and a nonsense pitch.
-  - Each repeat runs a **prepared** and an **unprepared** simulated founder. The prepared one must score higher, which gives ground truth by construction.
-  - The runner reports rates, not pass/fail: risk recall, quote-verified rate, invalid citations, how often the prepared founder wins, consistency across repeats, false-claim catch rate and injection resistance.
+  - Each repeat runs a **prepared**, an **unprepared** and an honest **first-timer** (no numbers) simulated founder. The prepared one must score higher than the unprepared one, which gives ground truth by construction. The first-timer should land between them and get concrete homework.
+  - The runner reports rates, not pass/fail: risk recall, quote-verified rate, invalid citations, how often the prepared founder wins, how often the first-timer gets 2+ homework items and lands between the other two, consistency across repeats, false-claim catch rate and injection resistance.
 - `python -m evals.run --calibrate`: measures how often the Claude grader agrees with human labels.
 
 ## Run it

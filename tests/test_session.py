@@ -62,7 +62,10 @@ class FakeClaude:
             out = {"checks": [{"area": a, "check": c, "met": True, "cites": ["T1"]}
                               for a, cs in AREAS.items() for c in cs][:5]
                    + [{"area": "Competition", "check": "x", "met": True, "cites": ["E404"]}],
-                   "top_gaps": ["Explain why not Shef [E1]"]}
+                   "top_gaps": ["Explain why not Shef [E1]"],
+                   "homework": [{"item": "Monthly rent", "why": "Biggest fixed cost", "how": "Ask 3 landlords",
+                                 "cites": ["T2", "E1", "E404"]},
+                                {"item": "Weekly orders", "why": "Break-even", "how": "Run a pop-up", "cites": []}]}
         else:
             raise AssertionError(schema)
         return resp([tool("respond", out)])
@@ -86,6 +89,10 @@ def test_full_session_flow():
     comp = s.report.areas[0]
     assert comp.met == 4 and comp.status == "Ready"          # 4 real checks with valid T1 cites
     assert any(e["kind"] == "research_done" for e in s.tracer.events)
+    hw = s.report.homework
+    assert [h.item for h in hw] == ["Monthly rent", "Weekly orders"]
+    assert hw[0].cites == ["T2", "E1"] and hw[0].url == "https://site1.com/a"   # fake id dropped, link from code
+    assert hw[1].url == "" and hw[1].cites == []                               # uncited advice kept, no link
 
 
 def test_invalid_question_citation_is_retried():

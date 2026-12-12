@@ -90,6 +90,13 @@ with tab_spar:
                 st.markdown("**Do these before you sign a lease:**")
                 for g in s.report.top_gaps:
                     st.markdown(f"- {link_cites(g, s.ledger)}")
+                if s.report.homework:
+                    st.markdown("**📝 Homework before you sign** (numbers you don't have yet, and how to get them)")
+                    for h in s.report.homework:
+                        src = f" · [source]({h.url})" if h.url else ""
+                        st.markdown(f"- **{h.item}**: {h.why}  \n  *How:* {link_cites(h.how, s.ledger)}"
+                                    f" <small>({', '.join(h.cites) or 'general advice'}{src})</small>",
+                                    unsafe_allow_html=True)
                 st.markdown("**📞 Who to call next** (only offices and programs found in the research)")
                 if not s.report.contacts:
                     st.caption("No official contacts were found in the research for this idea.")

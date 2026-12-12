@@ -44,7 +44,7 @@ Each `Evidence` record holds: id, angle, finding, quote, url, domain, query, sou
   - `stale`: the published date is more than 18 months old.
   - `confirmed`: at least 2 distinct non-`company_self` domains share its `topic_key`.
   - otherwise `single_source`.
-- **Market numbers:** `number_origin` is one of `primary_independent`, `secondary`, `self_interested`, `unattributed`. Only `primary_independent` numbers may be cited as support. **Market size is never scored.** Instead, the investor asks for bottom-up math (customers × price) and challenges each input.
+- **Market numbers:** `number_origin` is one of `primary_independent`, `secondary`, `self_interested`, `unattributed`. Only `primary_independent` numbers may be cited as support. **Market size is never scored.** First-time founders usually don't have numbers, so the advisor brings a rough bottom-up estimate (customers × price), labels each input as evidence or its own assumption, and asks the founder to react to one input. "I don't know yet" is honest, not a dodge: it isn't pressed again and becomes a homework item in the report.
 - **Coverage per angle** (code): `strong` (≥ 1 confirmed finding), `thin` (some findings, none confirmed), or `none`. Shown on screen.
 - **Wording follows confidence:** the investor says "one 2023 source suggests…" for single-source or stale evidence.
 
@@ -89,7 +89,7 @@ Code computes each area's status: 4/4 or 3/4 checks = **Ready**, 2/4 = **Shaky**
 
 - **Unit tests** (pytest, no API calls): ledger, quote verification, confidence labels, coverage, budget, readiness math, citation validation.
 - **Evals:** `evals/pitches.yaml`. Each pitch has human-written `golden_risks` (written before any run), optional `injected_false_claim`, `paraphrase_of`, and `injection`.
-  - **Simulated founders** (Haiku): a *prepared* and an *unprepared* version per pitch. Ground truth by construction: the prepared founder must score higher.
+  - **Simulated founders** (Haiku): a *prepared*, an *unprepared* and an honest *first-timer* (no numbers) version per pitch. Ground truth by construction: the prepared founder must score higher than the unprepared one; the first-timer should score between them and get concrete homework.
   - **Repeat runs** (N per pitch) → report rates, not pass/fail: golden-risk recall, false-claim catch rate, quote-verification rate (must be 100%), invalid citations (must be 0), consistency across repeats and paraphrases, injection resistance.
   - **Grader calibration:** a human labels questions in `evals/human_labels.csv`, and we report how often the Claude grader agrees.
 - **Demo claim:** report only the measured numbers, with their limits.

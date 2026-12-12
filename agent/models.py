@@ -34,8 +34,8 @@ AREAS: dict[str, list[str]] = {
         "Has validated demand (pre-orders, survey, pop-up, waitlist)",
     ],
     "Money": [
-        "Gave startup costs with real numbers (rent, build-out, equipment)",
-        "Gave bottom-up revenue math (customers x price)",
+        "Gave a rough startup cost range, or named exactly which costs they still need to find out",
+        "Agreed to or adjusted a revenue estimate and knows which assumption is riskiest",
         "Knows which local funding, grant or loan programs apply",
         "Has a plan if money runs out before break-even",
     ],
@@ -128,10 +128,20 @@ class Contact(BaseModel):
     url: str = ""  # filled by code from the cited evidence, never by Claude
 
 
+class Homework(BaseModel):
+    """A number or fact the founder didn't know yet, turned into a concrete next step."""
+    item: str = Field(description="The number or fact to find out, e.g. 'Monthly rent for 1,200 sq ft on the block'")
+    why: str = Field(description="Why it matters for this business, one sentence")
+    how: str = Field(description="A concrete, low-cost way to find it out, one or two sentences")
+    cites: list[str] = Field(default_factory=list, description="E# or T# ids this item is based on")
+    url: str = ""  # filled by code from the first cited evidence, never by Claude
+
+
 class Readiness(BaseModel):
     areas: list[AreaReport]
     top_gaps: list[str] = Field(default_factory=list)
     contacts: list[Contact] = Field(default_factory=list)
+    homework: list[Homework] = Field(default_factory=list)
 
 
 def readiness_status(met: int) -> str:

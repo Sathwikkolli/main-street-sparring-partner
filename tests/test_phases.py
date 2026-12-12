@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 from agent.budget import Budget
 from agent.ledger import Ledger
-from agent.models import Check, Contact, PitchProfile
-from agent.readiness import apply_citation_rule, build_report, resolve_contacts
+from agent.models import Check, Contact, Homework, PitchProfile
+from agent.readiness import apply_citation_rule, build_report, resolve_contacts, resolve_homework
 
 
 def test_contacts_need_real_evidence_and_url_comes_from_code():
@@ -90,3 +90,22 @@ def test_research_loop_rejects_bad_quote_then_records_and_finishes():
     assert any("rejected" in s for s in seen)
     assert budget.tavily_used == 5
     assert tracer.events[-1]["kind"] == "research_done"
+
+
+def test_homework_links_come_from_evidence_and_bad_ids_are_dropped():
+    lg = Ledger()
+    lg.add_results([{"url": "https://detroitmi.gov/fees", "content": "Plan review fees start at $250."}], "q")
+    lg.record("R1", "regulation", "f", "Plan review fees start at $250", "independent_data", "fee:plan")
+    items = [Homework(item="Permit fees", why="w", how="h", cites=["E9", "T1", "E1"], url="https://evil.example"),
+             Homework(item="Rent", why="w", how="Ask landlords", cites=["T2"])] + \
+            [Homework(item=f"x{i}", why="w", how="h") for i in range(6)]
+    out = resolve_homework(items, lg, {"E1", "T1", "T2"})
+    assert len(out) == 5
+    assert out[0].cites == ["T1", "E1"] and out[0].url == "https://detroitmi.gov/fees"
+    assert out[1].cites == ["T2"] and out[1].url == ""
+
+
+def test_money_checks_do_not_require_exact_numbers():
+    from agent.models import AREAS
+    money = " ".join(AREAS["Money"]).lower()
+    assert "real numbers" not in money and "rough" in money and "estimate" in money

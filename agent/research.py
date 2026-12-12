@@ -83,9 +83,11 @@ def scan(tools: TavilyTools, profile: PitchProfile, emit: Emit) -> dict[str, lis
     def one(angle: str):
         topic, tr = SCAN_TOPIC.get(angle, ("general", None))
         q = profile.queries[angle]
-        emit(f"🔎 [{angle}] {q}")
         return angle, [r.ref for r in tools.search(q, topic=topic, time_range=tr)]
 
+    # Emit from the calling thread: UI callbacks (e.g. Streamlit) can't be called from worker threads.
+    for angle in ANGLES:
+        emit(f"🔎 [{angle}] {profile.queries[angle]}")
     with ThreadPoolExecutor(max_workers=len(ANGLES)) as pool:
         return dict(pool.map(one, ANGLES))
 

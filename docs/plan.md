@@ -73,7 +73,7 @@ Pitch box → live research log (`st.status`) → evidence panel with confidence
 ### Task 5: Eval harness (`evals/`)
 
 - `pitches.yaml`: homeplate, an AI note-taker (crowded), a known-dead idea, a niche B2B idea, a false-claim pitch, a paraphrase of homeplate, an injection pitch, a nonsense pitch. Each has `golden_risks` (keywords).
-- `simulator.py`: `founder_answer(llm,pitch,question,prepared:bool)->str` (Haiku).
+- `simulator.py`: `founder_answer(llm,pitch,question,persona:str)->str` (Haiku).
 - `metrics.py` (pure, tested): `risk_recall(golden,texts)`, `rate(values)`, `agreement(human,model)`.
 - `run.py`: `python -m evals.run --repeats N --pitch id` → a table of recall, quote-verified %, invalid cites, prepared > unprepared, injection resisted.
 
