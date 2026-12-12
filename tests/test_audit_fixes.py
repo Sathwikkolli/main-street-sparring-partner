@@ -355,3 +355,39 @@ def test_report_markdown_has_every_section_and_no_model_links():
                     "## Who to call next", "## Sources"):
         assert section in md
     assert "evil.example" not in md
+
+
+# ---- 11. confidence is not evidence (eval: confident_wrong outscored terse_correct) -----------
+
+def _competitor_ledger():
+    lg = Ledger()
+    lg.add_results([{"url": "https://jerkatnite.com", "content": "Jerk at Nite sells jerk chicken at 19163 Livernois Ave."}], "q")
+    lg.record("R1", "competitors", "Jerk at Nite sells jerk chicken on Livernois",
+              "Jerk at Nite sells jerk chicken at 19163 Livernois Ave.", "company_self", "competitor:jerk")
+    return lg
+
+
+def test_contradiction_must_quote_the_answer_and_cite_evidence():
+    from agent.readiness import Contradiction, resolve_contradictions
+    lg = _competitor_ledger()
+    answers = {"T1": "There is zero Caribbean competition within two miles, I checked."}
+    out = resolve_contradictions([Contradiction(turn="T1", claim="zero Caribbean competition", evidence=["E1"]),
+                                  Contradiction(turn="T1", claim="no competitors at all", evidence=["E1"]),
+                                  Contradiction(turn="T1", claim="zero Caribbean competition", evidence=["E9"])],
+                                 answers, lg)
+    assert len(out) == 1 and out[0].evidence == ["E1"]
+
+
+def test_wrong_answers_earn_no_credit_but_correct_short_ones_do():
+    from agent.readiness import Contradiction, apply_contradictions
+    lg = _competitor_ledger()
+    wrong = [Contradiction(turn="T1", claim="zero Caribbean competition", evidence=["E1"])]
+    checks = [Check(id="competition_1", met=True, cites=["T1"], answer_quote="zero Caribbean competition"),
+              Check(id="competition_4", met=True, cites=["T1", "E1"]),
+              Check(id="money_1", met=True, cites=["T2"], answer_quote="about $60,000 to open"),
+              Check(id="local_3", met=True, cites=["T3"], answer_quote="regulars from church")]
+    out = {c.id: c for c in apply_contradictions(checks, wrong, lg)}
+    assert not out["competition_1"].met and "contradicts" in out["competition_1"].note
+    assert not out["competition_4"].met                 # consistency check fails in the contradicted area
+    assert out["money_1"].met and out["local_3"].met    # unrelated, correct answers keep their credit
+    assert apply_contradictions(checks, [], lg) == checks

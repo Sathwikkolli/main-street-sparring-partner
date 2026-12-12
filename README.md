@@ -77,10 +77,10 @@ It measures how prepared the founder is. It never predicts whether the business 
 
 ## Testing and evaluation
 
-**64 automated tests, no API keys needed**, run on every push by GitHub Actions (Python 3.12 and 3.13):
+**66 automated tests, no API keys needed**, run on every push by GitHub Actions (Python 3.12 and 3.13):
 
 - Evidence rules: quote and figure checks, de-duplication, confidence labels, link stripping and HTML escaping.
-- Phases: the claim check, citation rules, contact checks, report statuses, and the research loop with scripted fake clients.
+- Phases: the claim check, citation rules, contact checks, contradiction checks, report statuses, and the research loop with scripted fake clients.
 - **Headless UI tests** of the Streamlit app with `streamlit.testing`: a full three-round meeting, a simulated API outage (a friendly message, no key on screen, the pitch kept), and a missing key.
 
 **Live run** (December 12, 2026, real Claude and Tavily): 76 s end to end, 10 findings, 3 official pages read in full, and 13,094 input tokens served from the prompt cache on the second research turn. The figure check fired once, on a street address that appeared only in the page title. Titles and URLs now count as source text (with a regression test).
@@ -114,7 +114,7 @@ It measures how prepared the founder is. It never predicts whether the business 
 What this says:
 
 - **The advisor finds the local risks, and nothing it cites is invented.** Every quote checks out against its source, and there are no invalid citations.
-- **The report can still reward confidence.** On Livernois, a founder who gave assured but wrong answers outscored one who gave short, correct answers. This is the next thing to fix.
+- **The report can still reward confidence.** On Livernois, a founder who gave assured but wrong answers outscored one who gave short, correct answers (9 vs 1). The report now lists answers that contradict the evidence, and code removes their credit. On a rerun of the same pitch, the gap narrowed to 7 vs 5 and every risk was raised in 5 of 5 conversations, but the wrong founder still came out ahead. Closing it is the next fix.
 - **Most local web pages carry no publication date.** That's why the advisor often says "an undated source says…" rather than presenting them as current.
 
 ## Known limitations
@@ -124,7 +124,7 @@ We'd rather say these than have a judge find them:
 - **The figure check covers numbers only.** A finding could still overstate a source in words.
 - **Same-name businesses.** The agent is told to skip businesses in other cities, but code doesn't check it.
 - **Small eval sample.** The results above are one repeat on two pitches. They show direction, not stable rates.
-- **Confidence can beat correctness** in the report (see the eval table). The grader needs answers checked against the evidence, not only against the checklist.
+- **Confidence can still beat correctness** in the report (7 vs 5 after the contradiction check). The model doesn't flag every wrong statement yet.
 - **Grader calibration** (`--calibrate`) needs a human-labelled set that doesn't exist yet.
 - **Sessions live in memory:** use the download button to keep a report.
 
@@ -140,7 +140,7 @@ streamlit run app.py
 ```
 
 ```bash
-pytest -q                                            # 64 tests, no keys needed
+pytest -q                                            # 66 tests, no keys needed
 python -m evals.smoke                                # one live session, printed step by step
 python -m evals.run --pitch livernois_takeout --repeats 1
 ```

@@ -46,6 +46,8 @@ AREA_ANGLES: dict[str, list[str]] = {
     "Local customers & market": ["market"],
     "Money": ["funding", "market"],
 }
+# Area -> index of the check that an answer contradicting the evidence fails automatically.
+CONSISTENCY_CHECKS: dict[str, int] = {"Competition": 3, "Permits & compliance": 3, "Local customers & market": 2}
 # Area -> index of a check that must pass before the area can be "Ready".
 BLOCKER_CHECKS: dict[str, int] = {"Permits & compliance": 3}
 STATUS_READY, STATUS_ALMOST, STATUS_START, STATUS_NOT_ASKED = "Ready", "Almost there", "Start here", "Not asked yet"
