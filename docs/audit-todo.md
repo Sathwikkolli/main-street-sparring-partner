@@ -75,6 +75,7 @@ Status: ✅ done in this change · ⏸ deferred (reason given).
 | 42 | Test that progress callbacks run only on the main thread | PDF #11 | ✅ |
 | 43 | Headless UI test of the Streamlit app with fake clients | PDF #11 | ✅ |
 | 44 | Regression test for each fix above | T6 | ✅ |
+| 44b | Figure check counts the page title and URL (a live run rejected an address that was only in the title) | live run | ✅ |
 | 45 | Label 40 to 60 questions by hand and report grader agreement | PDF #11, T5 | ⏸ needs a human labeller |
 | 46 | Commit eval results with numbers | T5 | ⏸ needs a full paid eval run |
 
@@ -82,6 +83,6 @@ Status: ✅ done in this change · ⏸ deferred (reason given).
 
 | # | Task | Source | Status |
 |---|---|---|---|
-| 47 | Remove leftover "investor" wording from code and the missing-key message | M1 | ✅ |
+| 47 | Remove leftover "investor" wording from code and the missing-key message; README rewritten | M1 | ✅ |
 | 48 | Sourced Detroit facts and a founder quote in the README | M2 | ⏸ needs real sources from the team |
 | 49 | Demo video | M3 | ⏸ team task |

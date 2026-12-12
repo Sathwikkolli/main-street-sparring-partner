@@ -45,6 +45,15 @@ def test_finding_with_invented_figures_is_rejected():
                   "other", "cost")
 
 
+def test_address_in_page_title_or_url_counts_as_source():
+    lg = Ledger()
+    lg.add_results([{"url": "https://listings.com/18455-livernois-ave", "title": "18455 Livernois Ave, Detroit",
+                     "content": "Existing restaurant buildout allows for faster business startup."}], "q")
+    ev = lg.record("R1", "market", "A space at 18455 Livernois Ave has an existing restaurant buildout",
+                   "Existing restaurant buildout allows for faster business startup.", "company_self", "space:18455")
+    assert ev.id == "E1"
+
+
 def test_finding_with_source_figures_is_accepted():
     lg = one_page()
     ev = lg.record("R1", "regulation", "Food Safety Unit phone is (313) 876-0135; grants run $1,500-$50K in 2026",

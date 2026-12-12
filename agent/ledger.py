@@ -151,7 +151,7 @@ class Ledger:
         sr = self.results[ref]
         if normalize(quote) not in normalize(sr.content):
             raise RecordError(f"Quote not found verbatim in {ref}. Copy text exactly from that result.")
-        bad_nums = unsupported_numbers(finding, quote, sr.content)
+        bad_nums = unsupported_numbers(finding, quote, sr.content, sr.title, sr.url)  # titles/URLs hold addresses
         if bad_nums:
             raise RecordError(f"The finding states figures that are not in {ref}: {bad_nums}. Write only what "
                               "the source says, with its exact figures; do not add comparisons or estimates.")
