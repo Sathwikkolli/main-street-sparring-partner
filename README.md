@@ -4,6 +4,8 @@
 
 **Track: Main Street · Detroit** · Claude Community × Tavily Build Day, December 12, 2026
 
+**▶️ [Watch the 2-minute demo](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view)**: a real live meeting, recorded end to end.
+
 **Before a Detroit founder signs a lease, a tough local advisor researches their block live, asks the three questions they're least ready for, and hands them a plan: what to fix, what to find out, and who to call.**
 
 ## At a glance
@@ -11,7 +13,7 @@
 | | |
 |---|---|
 | **Local impact** | Built for first-time owners on Detroit corridors like Livernois. Research targets their block: nearby competitors, local closures, City of Detroit permits and zoning, Detroit grant programs. |
-| **It works** | A live run takes about 76 s end to end. 66 tests (including headless UI tests) run on every push. → [What a meeting looks like](#what-a-meeting-looks-like) |
+| **It works** | A live run takes about 76 s end to end. 66 tests (including headless UI tests) run on every push. → [Demo video](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view) · [What a meeting looks like](#what-a-meeting-looks-like) |
 | **Real Claude + Tavily** | A Claude research agent decides what to search and when to stop. Tavily `search` and `extract` run live. Every call is visible in the app's "Behind the scenes" tab. → [How it works](#how-it-works) |
 | **Originality** | It's a sparring partner, not a chatbot. It challenges the founder's claims with cited local evidence, and code enforces every trust rule. → [Trust, enforced by code](#trust-enforced-by-code) |
 | **Usefulness** | The founder leaves with homework, the offices to call (only ones named in the sources), and a downloadable report. → [The report](#the-report) |
@@ -31,7 +33,7 @@ From a live run on December 12, 2026. The pitch: *"A Caribbean takeout on Livern
 3. **Round 3 turns a weak answer into a concrete protection.** The founder said: *"I haven't looked into permits yet, I figured the landlord handles that."* The advisor replied: *"… the Health Department has to approve a plan review before any construction or remodeling starts [E5] … Would you be willing to make your lease depend on passing that plan review …?"*
 4. **The report:** readiness by area, the three things to do before signing, homework for each unknown number, and **who to call**. In this run that was the Detroit Health Department and Motor City Match, each linked to the page it came from.
 
-In the recorded demo run, a different session of the same pitch, the founder claimed that no one nearby caters for the churches on the corridor. The claim check searched that claim live and found other Caribbean spots on Livernois, though none of the results said whether they cater. The next question reported that and built a rough estimate with the founder.
+In the [recorded demo run](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view), a different session of the same pitch, the founder claimed that no one nearby caters for the churches on the corridor. The claim check searched that claim live and found other Caribbean spots on Livernois, though none of the results said whether they cater. The next question reported that and built a rough estimate with the founder.
 
 ## How it works
 

@@ -86,4 +86,4 @@ Status: ✅ done · 🟡 partly done (what's left is given) · ⏸ deferred (rea
 |---|---|---|---|
 | 47 | Remove leftover "investor" wording from code and the missing-key message; README rewritten | M1 | ✅ |
 | 48 | Sourced Detroit facts and a founder quote in the README | M2 | ⏸ needs real sources from the team |
-| 49 | Demo video | M3 | ✅ 2:15 narrated recording of a live run (intro, demo, close); hosted outside the repo |
+| 49 | Demo video | M3 | ✅ 2:15 narrated recording of a live run (intro, demo, close); [on Google Drive](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view), linked from the README |
