@@ -130,7 +130,7 @@ with tab_spar:
                                          "E.g. 'A Caribbean takeout spot on Livernois Ave in Detroit...'")
         used = st.session_state.get("meetings_started", 0)
         if used >= MAX_MEETINGS:
-            st.info(f"This demo allows {MAX_MEETINGS} meeting{"s" if MAX_MEETINGS != 1 else ""} per visit to keep API costs bounded. "
+            st.info(f"This demo allows {MAX_MEETINGS} meeting{'s' if MAX_MEETINGS != 1 else ''} per visit to keep API costs bounded. "
                     "Refresh the page to start over, or run it locally (see the README).")
         elif st.button("Start the meeting", type="primary") and pitch.strip():
             st.session_state.meetings_started = used + 1
