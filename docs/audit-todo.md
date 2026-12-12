@@ -5,7 +5,7 @@ Merged from two reviews done on 12 December 2026:
 - **PDF**: `Sparring_Partner_Weakness_Audit.pdf`, 16 issues (numbered #1 to #16).
 - **Review**: the weak-area review document, 35 issues (ids H1, D2, U6 and so on).
 
-Status: ✅ done in this change · ⏸ deferred (reason given).
+Status: ✅ done · 🟡 partly done (what's left is given) · ⏸ deferred (reason given).
 
 ## 1. Trust and hallucination
 
@@ -76,8 +76,9 @@ Status: ✅ done in this change · ⏸ deferred (reason given).
 | 43 | Headless UI test of the Streamlit app with fake clients | PDF #11 | ✅ |
 | 44 | Regression test for each fix above | T6 | ✅ |
 | 44b | Figure check counts the page title and URL (a live run rejected an address that was only in the title) | live run | ✅ |
+| 44c | Answers that contradict the evidence earn no credit (eval: confident-but-wrong beat terse-but-correct 9 vs 1) | eval | 🟡 code-checked contradictions added; rerun narrowed it to 7 vs 5, not closed |
 | 45 | Label 40 to 60 questions by hand and report grader agreement | PDF #11, T5 | ⏸ needs a human labeller |
-| 46 | Commit eval results with numbers | T5 | ⏸ needs a full paid eval run |
+| 46 | Commit eval results with numbers | T5 | 🟡 three runs committed in `docs/eval-results/` and summarized in the README; the full run (8 pitches × 3 repeats) is still to do |
 
 ## 6. Story
 
@@ -85,4 +86,4 @@ Status: ✅ done in this change · ⏸ deferred (reason given).
 |---|---|---|---|
 | 47 | Remove leftover "investor" wording from code and the missing-key message; README rewritten | M1 | ✅ |
 | 48 | Sourced Detroit facts and a founder quote in the README | M2 | ⏸ needs real sources from the team |
-| 49 | Demo video | M3 | ⏸ team task |
+| 49 | Demo video | M3 | ✅ 2:15 narrated recording of a live run (intro, demo, close); hosted outside the repo |

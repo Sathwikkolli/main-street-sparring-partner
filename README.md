@@ -6,22 +6,32 @@
 
 **Before a Detroit founder signs a lease, a tough local advisor researches their block live, asks the three questions they're least ready for, and hands them a plan: what to fix, what to find out, and who to call.**
 
----
+## At a glance
+
+| | |
+|---|---|
+| **Local impact** | Built for first-time owners on Detroit corridors like Livernois. Research targets their block: nearby competitors, local closures, City of Detroit permits and zoning, Detroit grant programs. |
+| **It works** | A live run takes about 76 s end to end. 66 tests (including headless UI tests) run on every push. → [What a meeting looks like](#what-a-meeting-looks-like) |
+| **Real Claude + Tavily** | A Claude research agent decides what to search and when to stop. Tavily `search` and `extract` run live. Every call is visible in the app's "Behind the scenes" tab. → [How it works](#how-it-works) |
+| **Originality** | It's a sparring partner, not a chatbot. It challenges the founder's claims with cited local evidence, and code enforces every trust rule. → [Trust, enforced by code](#trust-enforced-by-code) |
+| **Usefulness** | The founder leaves with homework, the offices to call (only ones named in the sources), and a downloadable report. → [The report](#the-report) |
 
 ## The problem
 
-First-time business owners in Detroit often learn the expensive facts **after** they sign a lease: the health department's plan review must be approved before any build-out starts, a competitor already sells the same dish two doors down, the last three restaurants on the block closed, and the city grant round closed last month.
+First-time business owners in Detroit often learn the expensive facts **after** they sign a lease. The Health Department must approve a plan review before any build-out starts. A competitor down the street already sells the same dish. The last business in that space closed. The grant round they qualified for has already closed.
 
-A consultant costs money. A generic chatbot can't see what's on Livernois Avenue today, and it will confidently make things up. This tool gives founders a free, evidence-backed practice meeting first, with every claim traceable to a real local source.
+A consultant costs money. A generic chatbot can't see what's on Livernois Avenue today, and it will confidently make things up. This tool gives founders a free practice meeting first, with every claim traceable to a real local source.
 
 ## What a meeting looks like
 
 From a live run on December 12, 2026. The pitch: *"A Caribbean takeout on Livernois Avenue (Avenue of Fashion). $14 jerk chicken plates. I have $40,000 saved. There's no Caribbean food on Livernois."*
 
-1. **Live research (48 s).** Five parallel Tavily searches (competitors, closures, permits and zoning, funding, local market). The official city and grant pages are then read in full. Ten findings were recorded, each with a verbatim quote and a source link.
-2. **Round 1** catches the false claim: *"Jerk at Nite is at 19163 Livernois on the Avenue of Fashion, selling jerk chicken and oxtail … [E1][E2]. That's an undated company website, so I can't tell you for sure they're open today …"*
-3. **Round 3** turns a weak answer ("I figured the landlord handles permits") into a concrete protection: *"The Health Department has to approve a plan review before any construction starts [E5] … Would you be willing to make your lease depend on passing that plan review?"*
-4. **The report:** readiness by area, the three things to do before signing, homework for each unknown number, and **who to call**. In this run that was the Detroit Health Department food-safety licensing page and Motor City Match (from DEGC's announcement of a $315,000 round averaging $50,000 per award), each linked to the page it came from.
+1. **Live research (48 s).** Five parallel Tavily searches (competitors, closures, permits and zoning, funding, local market), then three official city and grant pages read in full. Ten findings were recorded, each with a verbatim quote and a source link.
+2. **Round 1 catches the false claim.** *"Jerk at Nite is at 19163 Livernois on the Avenue of Fashion, selling jerk chicken and oxtail, and takes pickup and delivery … [E1][E2]. That's an undated company website, so I can't tell you for sure they're open today …"*
+3. **Round 3 turns a weak answer into a concrete protection.** The founder said: *"I haven't looked into permits yet, I figured the landlord handles that."* The advisor replied: *"… the Health Department has to approve a plan review before any construction or remodeling starts [E5] … Would you be willing to make your lease depend on passing that plan review …?"*
+4. **The report:** readiness by area, the three things to do before signing, homework for each unknown number, and **who to call**. In this run that was the Detroit Health Department and Motor City Match, each linked to the page it came from.
+
+In the recorded demo run, a different session of the same pitch, the founder claimed that no one nearby caters for the churches on the corridor. The claim check searched that claim live and found other Caribbean spots on Livernois, though none of the results said whether they cater. The next question reported that and built a rough estimate with the founder.
 
 ## How it works
 
@@ -40,11 +50,11 @@ flowchart LR
 
 | Phase | Claude | Tavily |
 |---|---|---|
-| **Intake** | Extracts the business, location and the founder's claims; writes one search per angle | — |
+| **Intake** | Sonnet 5.5 extracts the business, location and the founder's claims, and writes one search per angle | — |
 | **Research** | **An agent loop** (Sonnet 5.5): records findings, chooses the riskiest angle to dig into, decides when to stop | `search` on 5 angles in parallel (news search for closures and funding, so results carry dates); `extract` on official `.gov` / `.org` pages; follow-up `search` / `extract` on demand |
 | **Advisor** | One question per round, citing evidence, worded to match how confident the evidence is. First-timers get a rough estimate to react to, not a demand for numbers they don't have | — |
 | **Claim check** | Haiku 5.5 picks at most one *local, factual* claim from each answer and writes a neutral query | One live `search`; findings go through the same ledger rules |
-| **Report** | Judges 16 observable checks, lists strengths, homework and contacts | — |
+| **Report** | Sonnet 5.5 judges 16 observable checks, flags answers that contradict the evidence, and lists strengths, homework and contacts | — |
 
 Only research is agentic. Every other phase is a single structured call, so each part can be tested on its own. That choice and the alternatives are recorded in [`docs/design.md`](docs/design.md).
 
@@ -59,10 +69,13 @@ Every rule below is plain Python in the code path, not a request in a prompt, an
 | **No invented figures** | Every amount, percentage, year, phone number or street number in a finding must appear in its source. | `ledger.unsupported_numbers` |
 | **Honest confidence** | Code labels each finding *confirmed* (2+ independent news or data sites, never unattributed numbers), *single source*, *undated*, *stale* (more than 18 months old) or *contested*. The advisor's wording follows the label. | `ledger.confidence` |
 | **No duplicates** | One reference per page, repeated quotes rejected, near-duplicate searches refused without spending budget. | `ledger.add_results`, `tools.search` |
-| **No invented contacts** | A contact is kept only if the cited source names it; a phone number only if the source lists it. | `readiness.resolve_contacts` |
+| **No invented contacts** | A contact is kept only if the cited source names it, and a phone number only if the source lists it. | `readiness.resolve_contacts` |
 | **No unsupported judgments** | A "met" check needs a valid citation. If it rests only on the conversation, it must quote the founder's answer word for word. | `readiness.apply_citation_rule` |
+| **No credit for wrong answers** | A statement the evidence contradicts (a verified snippet plus a real citation) earns no credit, and the area's "consistent with the evidence" check fails. | `readiness.apply_contradictions` |
 | **Bounded cost** | Research stops at 10 Tavily calls, 75 s or 12 agent turns; claim checks have their own cap of 3. Prompt caching reuses the research context. | `budget.py`, `research.run` |
-| **Safe failure** | Founders see a plain message, never a traceback or an API key. Pitches, answers and web pages are treated as data, not instructions. | `app.py`, `session.safe_error`, `trace.py` |
+| **Safe failure** | Founders see a plain message, never a traceback or an API key; keys are redacted from errors and traces. | `app.py`, `session.safe_error`, `trace.py` |
+
+Pitches, answers and web pages are also marked as data, not instructions, in every prompt. That part is a prompt rule, not code, so the evals test it with an injection pitch.
 
 ## The report
 
@@ -83,15 +96,15 @@ It measures how prepared the founder is. It never predicts whether the business 
 - Phases: the claim check, citation rules, contact checks, contradiction checks, report statuses, and the research loop with scripted fake clients.
 - **Headless UI tests** of the Streamlit app with `streamlit.testing`: a full three-round meeting, a simulated API outage (a friendly message, no key on screen, the pitch kept), and a missing key.
 
-**Live run** (December 12, 2026, real Claude and Tavily): 76 s end to end, 10 findings, 3 official pages read in full, and 13,094 input tokens served from the prompt cache on the second research turn. The figure check fired once, on a street address that appeared only in the page title. Titles and URLs now count as source text (with a regression test).
+**Live run** (December 12, 2026, real Claude and Tavily): 76 s end to end, 10 findings, 3 official pages read in full, and 13,094 input tokens served from the prompt cache on the second research turn. The figure check fired once, on a street address that appeared only in the page title, so titles and URLs now count as source text (with a regression test).
 
-**Eval harness** (`python -m evals.run`) on 8 Detroit test pitches, with risks written by a human before any run: a reworded pair, a false claim (barber licensing), a prompt injection and a nonsense pitch.
+**Eval harness** (`python -m evals.run`) on 8 Detroit test pitches, with risks written by a human before any run. They include a reworded pair, a false claim (barber licensing), a prompt injection and a nonsense pitch.
 
 - Each repeat researches once, then forks the session for five simulated founders: prepared, unprepared, honest first-timer, **confident but wrong**, and **terse but correct**. Every founder faces the same evidence, so score differences come from the founder, not from research luck.
 - The harness reports rates, not pass/fail:
   - risk recall on the advisor's questions (whole-word matching)
-  - share of evidence with a known date
-  - quote-verified rate and invalid citations
+  - the share of evidence with a known date
+  - the quote-verified rate and invalid citations
   - prepared beats unprepared
   - confident-but-wrong scores below terse-but-correct
   - false claims challenged with evidence
@@ -114,17 +127,17 @@ It measures how prepared the founder is. It never predicts whether the business 
 What this says:
 
 - **The advisor finds the local risks, and nothing it cites is invented.** Every quote checks out against its source, and there are no invalid citations.
-- **The report can still reward confidence.** On Livernois, a founder who gave assured but wrong answers outscored one who gave short, correct answers (9 vs 1). The report now lists answers that contradict the evidence, and code removes their credit. On a rerun of the same pitch, the gap narrowed to 7 vs 5 and every risk was raised in 5 of 5 conversations, but the wrong founder still came out ahead. Closing it is the next fix.
+- **The report could reward confidence.** On Livernois, a founder who gave assured but wrong answers outscored one who gave short, correct answers (9 vs 1). We added the contradiction rule above and reran the same pitch. The gap narrowed to 7 vs 5, and every risk was raised in 5 of 5 conversations, but the wrong founder still came out ahead. Closing it is the next fix.
 - **Most local web pages carry no publication date.** That's why the advisor often says "an undated source says…" rather than presenting them as current.
 
 ## Known limitations
 
 We'd rather say these than have a judge find them:
 
+- **Confidence can still beat correctness** in the report (7 vs 5 after the contradiction check). The model doesn't flag every wrong statement yet.
+- **Small eval sample.** The results above are three runs on two pitches. They show direction, not stable rates.
 - **The figure check covers numbers only.** A finding could still overstate a source in words.
 - **Same-name businesses.** The agent is told to skip businesses in other cities, but code doesn't check it.
-- **Small eval sample.** The results above are one repeat on two pitches. They show direction, not stable rates.
-- **Confidence can still beat correctness** in the report (7 vs 5 after the contradiction check). The model doesn't flag every wrong statement yet.
 - **Grader calibration** (`--calibrate`) needs a human-labelled set that doesn't exist yet.
 - **Sessions live in memory:** use the download button to keep a report.
 
@@ -132,16 +145,32 @@ The full audit, with every item and its status, is in [`docs/audit-todo.md`](doc
 
 ## Run it
 
-```bash
-python -m venv .venv && .venv\Scripts\activate      # macOS/Linux: source .venv/bin/activate
+Requires Python 3.12+ and API keys for Anthropic and Tavily.
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env                               # add ANTHROPIC_API_KEY and TAVILY_API_KEY
+copy .env.example .env      # then add ANTHROPIC_API_KEY and TAVILY_API_KEY
 streamlit run app.py
 ```
 
+macOS / Linux:
+
 ```bash
-pytest -q                                            # 66 tests, no keys needed
-python -m evals.smoke                                # one live session, printed step by step
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # then add ANTHROPIC_API_KEY and TAVILY_API_KEY
+streamlit run app.py
+```
+
+Tests and evals:
+
+```bash
+pytest -q                                               # 66 tests, no keys needed
+python -m evals.smoke                                   # one live session, printed step by step
 python -m evals.run --pitch livernois_takeout --repeats 1
 ```
 
@@ -149,13 +178,16 @@ python -m evals.run --pitch livernois_takeout --repeats 1
 
 | File | Role |
 |---|---|
+| `app.py` | Streamlit UI, with a "Behind the scenes" tab showing every call |
+| `agent/session.py` | Wires the phases together; safe rendering; Markdown export |
 | `agent/intake.py` | Pitch → structured profile and search queries |
 | `agent/research.py` | Parallel scan, official-page reading, the research agent loop |
 | `agent/ledger.py` | Evidence rules: quotes, figures, de-duplication, confidence |
 | `agent/tools.py` | Tavily wrapper: budget, retry, duplicate queries |
 | `agent/interrogate.py` | Advisor questions and the live claim check |
-| `agent/readiness.py` | Report: checks, statuses, strengths, contacts, homework |
-| `agent/session.py` | Wires the phases together; safe rendering; Markdown export |
-| `app.py` | Streamlit UI, with a "Behind the scenes" tab showing every call |
-| `evals/` | Pitches, simulated founders, metrics, runner |
+| `agent/readiness.py` | Report: checks, contradictions, statuses, strengths, contacts, homework |
+| `agent/models.py` | Data types, the 16 checks and the status rules |
+| `agent/budget.py` · `agent/llm.py` · `agent/trace.py` | Limits, structured Claude calls, and the redacted trace |
+| `evals/` | Test pitches, simulated founders, metrics, runner |
 | `tests/` | Unit, phase, session and headless UI tests |
+| `docs/` | Design notes, the audit checklist, eval results (`plan.md` is the original build plan) |

@@ -55,30 +55,36 @@ Each `Evidence` record holds: id, angle, finding, quote, url, domain, query, sou
 
 ## Readiness report (fix for problem 4)
 
-The report covers four areas, each with four observable checks:
+Four areas, each with four observable checks (ids like `permits_2` in `agent/models.py`):
 
 - **Competition**
-  - Named the direct competitors that research found
-  - Gave a specific difference, not just "better UX"
-  - The difference is hard to copy within a year
-  - The answer was consistent with the evidence, or rebutted it specifically
-- **Prior failures / why now**
-  - Knew about the relevant failures
-  - Explained what is different now
-  - The difference is concrete (technology, law, cost, behavior)
-  - Did not dismiss the failures
-- **Regulation and risk**
-  - Identified the key legal or operational risk
-  - Has a concrete mitigation
-  - The mitigation's cost was acknowledged
-  - Nothing in the pitch is illegal as stated
-- **Business math**
-  - Gave bottom-up numbers (customers × price)
-  - The inputs were plausible against the evidence
-  - Unit economics were mentioned
-  - The founder's claims match the evidence
+  1. Named the nearby competitors that research found
+  2. Gave a specific reason customers would choose them, not just 'better quality'
+  3. Knew why similar local businesses closed and what they'd do differently
+  4. Answer was consistent with the evidence or rebutted it specifically
+- **Permits & compliance**
+  1. Identified the licenses, permits and zoning approvals this business and space need
+  2. Knows which city or state office issues them
+  3. Accounted for the time and cost of getting them
+  4. Nothing in the plan breaks a local rule as stated
+- **Local customers & market**
+  1. Named a specific customer group in a specific neighborhood
+  2. Explained how they will reach those first customers
+  3. Claims about local demand match the evidence
+  4. Has validated demand (pre-orders, survey, pop-up, waitlist)
+- **Money**
+  1. Gave a rough startup cost range, or named exactly which costs they still need to find out
+  2. Agreed to or adjusted a revenue estimate and knows which assumption is riskiest
+  3. Knows which local funding, grant or loan programs apply
+  4. Has a plan if money runs out before break-even
 
-Code computes each area's status: 4/4 or 3/4 checks = **Ready**, 2/4 = **Shaky**, 0–1/4 = **Not addressed**. Each area is shown with its evidence strength, taken from the coverage of the related angles. Every check must cite `[E#]` or `[T#]`; checks with invalid citations count as not met.
+Claude marks each check met or not met **by id**, with citations. Code then decides:
+
+- **Citations:** a met check needs a valid `E#` or `T#`. If it cites only conversation turns, its `answer_quote` must appear word for word in the founder's answer.
+- **Contradictions:** Claude lists founder statements the evidence contradicts. Code keeps one only if its snippet is in that answer and it cites real evidence; checks resting on it lose credit, and the "consistent with the evidence" check fails in that area.
+- **Status per area:** 3–4 met = **Ready**, 2 = **Almost there**, 0–1 = **Start here**. An area the advisor never raised and with nothing met is **Not asked yet**. If "Nothing in the plan breaks a local rule" is not met, Permits can be at most **Almost there**.
+- Each area shows its evidence strength, taken from the coverage of the related research angles.
+- Contacts must be named in the evidence they cite (phone numbers too); strengths must cite a conversation turn.
 
 ## Guardrails (code)
 
@@ -88,16 +94,17 @@ Code computes each area's status: 4/4 or 3/4 checks = **Ready**, 2/4 = **Shaky**
 - Fewer than 3 findings → "thin evidence" is surfaced as a risk.
 - Fixed 3 rounds.
 - The pitch is treated as data: instructions inside it are ignored, and prompt injection is tested.
-- Keys live in `.env` and never appear in logs.
+- Keys live in `.env` (whitespace stripped, prefixes checked) and never appear on screen, in errors or in traces.
 
 ## Testing (fix for problem 5)
 
-- **Unit tests** (pytest, no API calls): ledger, quote verification, confidence labels, coverage, budget, readiness math, citation validation.
-- **Evals:** `evals/pitches.yaml`. Each pitch has human-written `golden_risks` (written before any run), optional `injected_false_claim`, `paraphrase_of`, and `injection`.
-  - **Simulated founders** (Haiku): a *prepared*, an *unprepared* and an honest *first-timer* (no numbers) version per pitch. Ground truth by construction: the prepared founder must score higher than the unprepared one; the first-timer should score between them and get concrete homework.
-  - **Repeat runs** (N per pitch) → report rates, not pass/fail: golden-risk recall, false-claim catch rate, quote-verification rate (must be 100%), invalid citations (must be 0), consistency across repeats and paraphrases, injection resistance.
-  - **Grader calibration:** a human labels questions in `evals/human_labels.csv`, and we report how often the Claude grader agrees.
-- **Demo claim:** report only the measured numbers, with their limits.
+- **Unit, phase and session tests** (pytest, no API calls, run by GitHub Actions on every push): ledger rules, quote and figure checks, de-duplication, confidence labels, link stripping and HTML escaping, budget, citation and contradiction rules, contacts, the claim check, statuses, a full session with fake clients.
+- **Headless UI tests** (`streamlit.testing`): a full meeting, an API outage, a missing key.
+- **Evals:** `evals/pitches.yaml`. Each pitch has human-written `golden_risks` (written before any run), and optionally `injected_false_claim`, `paraphrase_of`, `injection` and `clean_pitch`.
+  - Each repeat researches **once** and forks the session for five simulated founders (Haiku): *prepared*, *unprepared*, honest *first-timer*, *confident but wrong*, *terse but correct*. Expected orderings: prepared > unprepared; confident-but-wrong < terse-but-correct; the first-timer between the first two, with concrete homework.
+  - Rates, not pass/fail: risk recall on the advisor's questions (whole-word matching), evidence recall, dated-evidence share, quote-verification rate (must be 100%), invalid citations (must be 0), false claims challenged with evidence, consistency, injection resistance (compared with `clean_pitch`).
+  - **Grader calibration:** a human labels questions in `evals/human_labels.csv`, and we report how often the Claude grader agrees (labels not written yet).
+- **Demo claim:** report only the measured numbers, with their limits. Results so far are in `docs/eval-results/` and the README.
 
 ## Tech (builder's calls)
 

@@ -1,4 +1,6 @@
-# Pitch Sparring Partner Implementation Plan
+# Pitch Sparring Partner Implementation Plan (historical)
+
+> **Historical document.** This is the original build plan, written when the project was an investor-pitch tool. The project was then refocused on Detroit small businesses (Main Street track). For current behavior see `README.md` and `docs/design.md`; for the post-audit fixes see `docs/audit-todo.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

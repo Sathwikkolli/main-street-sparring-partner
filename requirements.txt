@@ -1,7 +1,7 @@
-streamlit
-anthropic
-tavily-python
-pydantic>=2
-pyyaml
-python-dotenv
-pytest
+streamlit>=1.40
+anthropic>=0.40
+tavily-python>=0.5
+pydantic>=2.6
+pyyaml>=6.0
+python-dotenv>=1.0
+pytest>=8.0
