@@ -55,7 +55,7 @@ def test_confidence_single_confirmed_stale_contested():
 
 
 def test_company_self_does_not_confirm():
-    lg = ledger_with(("https://a.com/1", TEXT, None), ("https://b.com/2", TEXT, None))
+    lg = ledger_with(("https://a.com/1", TEXT, "2026-10-01"), ("https://b.com/2", TEXT, "2026-10-01"))
     lg.record("R1", "competitors", "f", "shut down in 2018", "company_self", "k")
     e2 = lg.record("R2", "competitors", "f", "shut down in 2018", "news", "k")
     assert lg.confidence(e2.id, NOW) == "single_source"
@@ -95,7 +95,10 @@ def test_budget_time_cap_with_fake_clock():
 
 def test_readiness_status_thresholds():
     assert [readiness_status(n) for n in range(5)] == [
-        "Not addressed", "Not addressed", "Shaky", "Ready", "Ready"]
+        "Start here", "Start here", "Almost there", "Ready", "Ready"]
+    assert readiness_status(0, asked=False) == "Not asked yet"
+    assert readiness_status(1, asked=False) == "Start here"        # volunteered info still counts
+    assert readiness_status(4, blocker_failed=True) == "Almost there"
 
 
 def test_tracer_redacts_keys(tmp_path):

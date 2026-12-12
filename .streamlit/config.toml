@@ -1,0 +1,3 @@
+[client]
+# Founders never see a traceback; app.py shows a friendly message with safe details instead.
+showErrorDetails = "none"

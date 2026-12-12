@@ -8,8 +8,9 @@ from agent.readiness import apply_citation_rule, build_report, resolve_contacts,
 
 def test_contacts_need_real_evidence_and_url_comes_from_code():
     lg = Ledger()
-    lg.add_results([{"url": "https://detroitmi.gov/bseed", "content": "Apply for a food service permit here."}], "q")
-    lg.record("R1", "regulation", "f", "Apply for a food service permit", "independent_data", "permit:food")
+    lg.add_results([{"url": "https://detroitmi.gov/bseed", "content": "BSEED: apply for a food service permit here."}],
+                   "q")
+    lg.record("R1", "regulation", "f", "apply for a food service permit", "independent_data", "permit:food")
     out = resolve_contacts([Contact(name="BSEED", why="permits", cites=["E1"], url="https://evil.example"),
                             Contact(name="Made-up Office", why="x", cites=["E9"])], lg)
     assert [c.name for c in out] == ["BSEED"]
@@ -43,7 +44,7 @@ def test_report_fills_missing_checks_and_status():
     checks = [Check(area="Competition", check=AREAS["Competition"][0], met=True, cites=["T1"])]
     rep = build_report(checks, {"competitors": "thin"}, ["a", "b", "c", "d"])
     comp = rep.areas[0]
-    assert comp.total == 4 and comp.met == 1 and comp.status == "Not addressed"
+    assert comp.total == 4 and comp.met == 1 and comp.status == "Start here"
     assert comp.evidence_strength == "thin"
     assert rep.areas[2].evidence_strength == "none" and len(rep.top_gaps) == 3
 

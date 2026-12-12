@@ -1,6 +1,8 @@
-# Pitch Sparring Partner — Design
+# Main Street Sparring Partner — Design
 
-**One line:** a skeptical investor that researches your market live and finds the questions you are not ready for, showing how strong the evidence behind each one is.
+**One line:** a tough local advisor that researches a founder's block live and finds the questions they are not ready for before they sign a lease, showing how strong the evidence behind each one is.
+
+> The project started as a startup-pitch tool ("Pitch Sparring Partner") and was refocused on the Main Street track. Sections below describe the current behavior; see `docs/audit-todo.md` for the fixes made after the 2026-12-12 audit.
 
 ## Intent
 
@@ -29,7 +31,7 @@
    - **Scan** (code, parallel): one Tavily search per angle: competitors, prior failures, regulation, funding activity, market/customer facts.
    - **Deepen** (the agent loop): Claude reads the scan results and records findings with `record_finding`. It may `search` / `extract` more on the riskiest angles, and calls `finish` when done.
    - **Budget** (code): ≤ 10 Tavily calls in total, ≤ 75 seconds, ≤ 12 agent turns. When the budget runs out, the agent is told to finish.
-3. **Interrogation**: 3 rounds, one Claude call per round. Exactly one question per turn, citing ≥ 1 `[E#]`. The investor presses once on a dodged answer, and may ask for ≤ 1 claim-check search per round (code decides whether it runs).
+3. **Interrogation**: 3 rounds, one Claude call per round. Exactly one question per turn, citing ≥ 1 `[E#]`. The advisor presses once on a dodged answer. After each answer, a fast model picks at most one local, factual, decision-relevant claim and writes a neutral search query; code rejects leading queries and claims already checked, runs one search, and records findings through the same ledger **before** the next question is asked.
 4. **Readiness report**: one Claude call that marks each checklist item met or not met, with citations. Code computes the status per area. **There is no overall number.**
 
 ## Evidence model (fixes for problems 1–3)
@@ -42,11 +44,14 @@ Each `Evidence` record holds: id, angle, finding, quote, url, domain, query, sou
 - **Confidence label** (computed by code):
   - `contested`: another finding contradicts it.
   - `stale`: the published date is more than 18 months old.
-  - `confirmed`: at least 2 distinct non-`company_self` domains share its `topic_key`.
+  - `confirmed`: at least 2 distinct domains of type `news` or `independent_data` share its `topic_key`, and none of them is an `unattributed` or `self_interested` number.
+  - `undated`: no publication date (the advisor says "an undated source says…").
   - otherwise `single_source`.
+- **Findings may not add figures (code):** every amount, percentage, year, phone number or street number in a finding must appear in its quote or page text.
+- **One ref per page:** results are de-duplicated by normalized URL, a repeated quote from the same page is rejected, and near-duplicate queries are refused without spending budget.
 - **Market numbers:** `number_origin` is one of `primary_independent`, `secondary`, `self_interested`, `unattributed`. Only `primary_independent` numbers may be cited as support. **Market size is never scored.** First-time founders usually don't have numbers, so the advisor brings a rough bottom-up estimate (customers × price), labels each input as evidence or its own assumption, and asks the founder to react to one input. "I don't know yet" is honest, not a dodge: it isn't pressed again and becomes a homework item in the report.
 - **Coverage per angle** (code): `strong` (≥ 1 confirmed finding), `thin` (some findings, none confirmed), or `none`. Shown on screen.
-- **Wording follows confidence:** the investor says "one 2023 source suggests…" for single-source or stale evidence.
+- **Wording follows confidence:** the advisor says "one 2023 source suggests…" for single-source or stale evidence.
 
 ## Readiness report (fix for problem 4)
 
@@ -98,5 +103,5 @@ Code computes each area's status: 4/4 or 3/4 checks = **Ready**, 2/4 = **Shaky**
 
 - Python with Streamlit.
 - `anthropic` and `tavily-python` SDKs; Pydantic for data types.
-- Models: Sonnet 5.5 for research, investor and report; Haiku 5.5 for simulated founders and the grader.
+- Models: Sonnet 5.5 for research, advisor and report; Haiku 5.5 for claim picking, claim checks, simulated founders and the grader.
 - A trace of every step is written to `traces/<run>.jsonl` and shown in a "Behind the scenes" tab.

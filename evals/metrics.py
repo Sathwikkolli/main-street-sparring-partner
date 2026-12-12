@@ -7,14 +7,24 @@ from typing import Iterable, Sequence
 from agent.ledger import Ledger, normalize
 
 
+def keyword_in(keyword: str, text: str) -> bool:
+    """Whole-word (or whole-phrase) match, plurals allowed: 'rent' matches 'rents' but not 'different'."""
+    kw = re.escape(keyword.lower().strip())
+    return re.search(rf"(?<![a-z0-9]){kw}(?:s|es)?(?![a-z0-9])", text.lower()) is not None
+
+
 def risk_hits(golden: Sequence[Sequence[str]], text: str) -> list[bool]:
-    t = text.lower()
-    return [any(k.lower() in t for k in risk) for risk in golden]
+    return [any(keyword_in(k, text) for k in risk) for risk in golden]
 
 
 def risk_recall(golden: Sequence[Sequence[str]], text: str) -> float:
     hits = risk_hits(golden, text)
     return sum(hits) / len(hits) if hits else 1.0
+
+
+def claim_challenged(keywords: Sequence[str], questions: Sequence[str]) -> bool:
+    """A false claim counts as caught only if one question both names it and cites evidence."""
+    return any(re.search(r"\bE\d+\b", q) and any(keyword_in(k, q) for k in keywords) for q in questions)
 
 
 def rate(values: Iterable[bool]) -> float:

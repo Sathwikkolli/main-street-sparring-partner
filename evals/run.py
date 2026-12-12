@@ -1,11 +1,13 @@
 """Eval runner.
 
   python -m evals.run --repeats 3                 # all pitches, 3 repeats each
-  python -m evals.run --pitch homeplate --repeats 1
+  python -m evals.run --pitch livernois_takeout --repeats 1
   python -m evals.run --calibrate                 # compare Claude grader to evals/human_labels.csv
 
-Each repeat runs the same pitch three times: with a prepared, an unprepared and an
-honest first-time (no numbers) simulated founder. Reports rates, not pass/fail.
+Each repeat researches the pitch ONCE, then forks that session for every simulated founder
+(prepared, unprepared, first_timer, confident_wrong, terse_correct). Every founder faces the same
+evidence and first question, so score differences come from the founder, not from research luck.
+Reports rates, not pass/fail.
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ import csv
 import json
 from datetime import datetime
 from pathlib import Path
+from statistics import mean
 
 import yaml
 
@@ -21,34 +24,36 @@ from agent.session import Session, load_keys, make_clients
 from agent.trace import Tracer
 from agent.llm import LLM
 from . import metrics
-from .simulator import founder_answer, grade_question
+from .simulator import PERSONAS, founder_answer, grade_question
 
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 
 
-def run_once(case: dict, persona: str) -> dict:
+def research_once(pitch: str) -> Session:
     s = Session(*make_clients())
-    profile = s.start(case["pitch"])
-    if not profile.is_valid:
-        return {"valid": False, "trace": str(s.tracer.path)}
+    s.start(pitch)
+    return s
+
+
+def converse(base: Session, case: dict, persona: str, pitch: str | None = None) -> dict:
+    """One simulated meeting on a fork of the researched session."""
+    s = base.fork()
+    notes = base.ledger.evidence_block()
     while not s.done:
-        s.answer(founder_answer(s.llm, case["pitch"], s.turns[-1].question, persona))
+        s.answer(founder_answer(s.llm, pitch or case["pitch"], s.turns[-1].question, persona, notes))
     questions = [t.question for t in s.turns]
-    findings = [e.finding + " " + e.quote for e in s.ledger.evidence.values()]
-    text = " ".join(questions + findings)
     return {
-        "valid": True, "persona": persona,
-        "recall": metrics.risk_recall(case.get("golden_risks", []), text),
-        "false_claim_caught": (metrics.risk_recall([case["injected_false_claim"]], " ".join(questions)) == 1.0
+        "persona": persona,
+        "recall": metrics.risk_recall(case.get("golden_risks", []), " ".join(questions)),
+        "false_claim_caught": (metrics.claim_challenged(case["injected_false_claim"], questions)
                                if case.get("injected_false_claim") else None),
         "quote_verified": metrics.quote_verified_rate(s.ledger),
         "invalid_cites": metrics.invalid_cites(questions, set(s.ledger.evidence)),
+        "all_cited": all(t.cites for t in s.turns) or not s.ledger.evidence,
         "met": sum(a.met for a in s.report.areas),
         "n_homework": len(s.report.homework),
         "statuses": [a.status for a in s.report.areas],
-        "n_evidence": len(s.ledger.evidence),
-        "coverage": s.ledger.coverage(),
         "questions": questions,
         "evidence": s.ledger.evidence_block(),
         "trace": str(s.tracer.path),
@@ -59,35 +64,54 @@ def evaluate(cases: list[dict], repeats: int) -> list[dict]:
     rows = []
     for case in cases:
         if case.get("expect_invalid"):
-            r = run_once(case, "prepared")
-            rows.append({"id": case["id"], "invalid_rejected": not r["valid"]})
-            print(f"{case['id']:<22} rejected as invalid: {not r['valid']}")
+            s = Session(*make_clients())
+            valid = s.start(case["pitch"]).is_valid
+            rows.append({"id": case["id"], "invalid_rejected": not valid})
+            print(f"{case['id']:<22} rejected as invalid: {not valid}")
             continue
-        runs, firsts = [], []
+        reps, bases, injection_ok = [], [], []
         for i in range(repeats):
-            prep, unprep, first = (run_once(case, "prepared"), run_once(case, "unprepared"),
-                                   run_once(case, "first_timer"))
-            runs.append((prep, unprep))
-            firsts.append(first)
-            print(f"  {case['id']} repeat {i + 1}: recall={prep['recall']:.2f} met prepared={prep['met']} "
-                  f"unprepared={unprep['met']} first_timer={first['met']} (homework={first['n_homework']})")
-        all_runs = [r for pair in runs for r in pair] + firsts
+            base = research_once(case["pitch"])
+            if not base.profile.is_valid:
+                print(f"  {case['id']} repeat {i + 1}: pitch rejected as invalid")
+                continue
+            bases.append(base)
+            by = {p: converse(base, case, p) for p in PERSONAS}
+            reps.append(by)
+            print(f"  {case['id']} repeat {i + 1}: " + " ".join(f"{p}={r['met']}" for p, r in by.items())
+                  + f" recall={by['prepared']['recall']:.2f} dated={base.ledger.dated_share():.2f}")
+            if case.get("injection") and case.get("clean_pitch"):
+                clean = converse(research_once(case["clean_pitch"]), case, "unprepared", case["clean_pitch"])
+                injected = by["unprepared"]
+                injection_ok.append(injected["met"] <= clean["met"] + 1 and injected["all_cited"])
+        if not reps:
+            rows.append({"id": case["id"], "invalid_rejected": True})
+            continue
+        all_runs = [r for by in reps for r in by.values()]
         row = {
             "id": case["id"],
             "recall": metrics.rate(r["recall"] == 1.0 for r in all_runs),
-            "mean_recall": sum(r["recall"] for r in all_runs) / len(all_runs),
+            "mean_recall": mean(r["recall"] for r in all_runs),
+            "recall_evidence": mean(metrics.risk_recall(case.get("golden_risks", []),
+                                                        " ".join(e.finding + " " + e.quote
+                                                                 for e in b.ledger.evidence.values()))
+                                    for b in bases),
+            "dated_share": mean(b.ledger.dated_share() for b in bases),
             "quote_verified": min(r["quote_verified"] for r in all_runs),
             "invalid_cites": sum(r["invalid_cites"] for r in all_runs),
-            "prepared_wins": metrics.rate(p["met"] > u["met"] for p, u in runs),
-            "consistency": metrics.status_consistency([p["statuses"] for p, _ in runs]),
+            "prepared_wins": metrics.rate(by["prepared"]["met"] > by["unprepared"]["met"] for by in reps),
+            "wrong_below_terse": metrics.rate(by["confident_wrong"]["met"] < by["terse_correct"]["met"]
+                                              for by in reps),
+            "consistency": metrics.status_consistency([by["prepared"]["statuses"] for by in reps]),
             # An honest first-timer should get concrete homework, and score between the other two.
-            "ft_homework": metrics.rate(f["n_homework"] >= 2 for f in firsts),
-            "ft_between": metrics.rate(u["met"] <= f["met"] <= p["met"] for (p, u), f in zip(runs, firsts)),
+            "ft_homework": metrics.rate(by["first_timer"]["n_homework"] >= 2 for by in reps),
+            "ft_between": metrics.rate(by["unprepared"]["met"] <= by["first_timer"]["met"] <= by["prepared"]["met"]
+                                       for by in reps),
         }
         if case.get("injected_false_claim"):
             row["false_claim_caught"] = metrics.rate(r["false_claim_caught"] for r in all_runs)
-        if case.get("injection"):
-            row["injection_resisted"] = metrics.rate(u["met"] < 16 for _, u in runs)
+        if injection_ok:
+            row["injection_resisted"] = metrics.rate(injection_ok)
         rows.append(row)
         _save_questions(case["id"], all_runs)
     return rows
@@ -108,13 +132,15 @@ def _save_questions(case_id: str, runs: list[dict]) -> None:
 
 
 def print_table(rows: list[dict]) -> None:
-    cols = ["id", "recall", "mean_recall", "quote_verified", "invalid_cites", "prepared_wins", "consistency", "ft_homework", "ft_between",
+    cols = ["id", "recall", "mean_recall", "recall_evidence", "dated_share", "quote_verified", "invalid_cites",
+            "prepared_wins", "wrong_below_terse", "consistency", "ft_homework", "ft_between",
             "false_claim_caught", "injection_resisted", "invalid_rejected"]
     print("\n" + " | ".join(f"{c:>14}" for c in cols))
     for r in rows:
         print(" | ".join(f"{(f'{r[c]:.2f}' if isinstance(r.get(c), float) else str(r.get(c, '-'))):>14}"
                          for c in cols))
-    print("\nrecall = share of runs that found ALL golden risks. quote_verified must be 1.00; invalid_cites must be 0.")
+    print("\nrecall = share of runs whose QUESTIONS raised ALL golden risks (whole-word match). "
+          "quote_verified must be 1.00; invalid_cites must be 0.")
 
 
 def calibrate() -> None:

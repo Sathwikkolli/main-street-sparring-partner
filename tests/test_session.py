@@ -53,13 +53,17 @@ class FakeClaude:
             if self.bad_first_question and self.questions == 1:
                 out = {"question": "Why not Shef [E99]?", "cites": ["E99"]}
             else:
-                out = {"question": "Shef already does this [E1]. Why you?", "cites": ["E1"],
-                       "claim_to_check": "we have 500 cooks signed up" if self.questions == 2 else None}
+                out = {"question": "Shef already does this [E1]. Why you?", "cites": ["E1"]}
+        elif schema == "ClaimToCheck":
+            text = kw["messages"][0]["content"]
+            out = ({"worth_checking": True, "claim": "we have 500 cooks signed up",
+                    "search_query": "home cooks marketplace Detroit", "angle": "competitors"}
+                   if "500 cooks" in text else {"worth_checking": False})
         elif schema == "ClaimFindings":
             out = {"findings": [{"ref": "R6", "finding": "f", "quote": "home cooks sell meals",
                                  "source_type": "news", "topic_key": "competitor:shef"}]}
         elif schema == "ChecksOut":
-            out = {"checks": [{"area": a, "check": c, "met": True, "cites": ["T1"]}
+            out = {"checks": [{"area": a, "check": c, "met": True, "cites": ["T1"], "answer_quote": "we are faster"}
                               for a, cs in AREAS.items() for c in cs][:5]
                    + [{"area": "Competition", "check": "x", "met": True, "cites": ["E404"]}],
                    "top_gaps": ["Explain why not Shef [E1]"],
