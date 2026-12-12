@@ -1,0 +1,142 @@
+"""Data types shared by every phase. Pure data: no API calls."""
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+MAIN_MODEL = "claude-sonnet-5-5"
+FAST_MODEL = "claude-haiku-5-5"
+
+ANGLES = ["competitors", "prior_failures", "regulation", "funding", "market"]
+Angle = Literal["competitors", "prior_failures", "regulation", "funding", "market"]
+SourceType = Literal["independent_data", "news", "company_self", "user_generated", "other"]
+NumberOrigin = Literal["primary_independent", "secondary", "self_interested", "unattributed"]
+
+# Readiness areas: four observable checks each, and which research angles back them.
+AREAS: dict[str, list[str]] = {
+    "Competition": [
+        "Named the nearby competitors that research found",
+        "Gave a specific reason customers would choose them, not just 'better quality'",
+        "Knew why similar local businesses closed and what they'd do differently",
+        "Answer was consistent with the evidence or rebutted it specifically",
+    ],
+    "Permits & compliance": [
+        "Identified the permits or licenses this business needs",
+        "Knows which city or state office issues them",
+        "Accounted for the time and cost of getting them",
+        "Nothing in the plan breaks a local rule as stated",
+    ],
+    "Local customers & market": [
+        "Named a specific customer group in a specific neighborhood",
+        "Explained how they will reach those first customers",
+        "Claims about local demand match the evidence",
+        "Has validated demand (pre-orders, survey, pop-up, waitlist)",
+    ],
+    "Money": [
+        "Gave startup costs with real numbers (rent, build-out, equipment)",
+        "Gave bottom-up revenue math (customers x price)",
+        "Knows which local funding, grant or loan programs apply",
+        "Has a plan if money runs out before break-even",
+    ],
+}
+AREA_ANGLES: dict[str, list[str]] = {
+    "Competition": ["competitors", "prior_failures"],
+    "Permits & compliance": ["regulation"],
+    "Local customers & market": ["market"],
+    "Money": ["funding", "market"],
+}
+
+
+class PitchProfile(BaseModel):
+    is_valid: bool = Field(description="False if the pitch is empty, nonsense, or not a business idea")
+    clarification: Optional[str] = Field(None, description="What to ask the founder if is_valid is false")
+    product: str = ""
+    location: str = Field("Detroit, MI", description="City and neighborhood/street if given; default Detroit, MI")
+    customer: str = ""
+    business_model: str = ""
+    founder_claims: list[str] = Field(default_factory=list, description="Checkable claims the founder made")
+    queries: dict[str, str] = Field(
+        default_factory=dict,
+        description="One web search query per angle: competitors, prior_failures, regulation, funding, market",
+    )
+
+
+class SearchResult(BaseModel):
+    ref: str
+    url: str
+    title: str = ""
+    content: str = ""
+    published_date: Optional[str] = None
+    query: str = ""
+
+
+class Evidence(BaseModel):
+    id: str
+    angle: str
+    finding: str
+    quote: str
+    url: str
+    domain: str
+    query: str
+    source_type: str
+    published_date: Optional[str] = None
+    number_origin: Optional[str] = None
+    contradicts: list[str] = Field(default_factory=list)
+    topic_key: str
+
+
+class Question(BaseModel):
+    question: str = Field(description="Exactly one question, citing evidence like [E2]")
+    cites: list[str] = Field(description="Evidence ids cited, e.g. ['E2']")
+    presses_previous: bool = Field(False, description="True if this presses on a dodged previous answer")
+    claim_to_check: Optional[str] = Field(
+        None, description="A checkable factual claim from the founder's last answer worth one web search"
+    )
+
+
+class Turn(BaseModel):
+    round: int
+    question: str
+    cites: list[str]
+    answer: str = ""
+    claim_check_query: Optional[str] = None
+    new_evidence: list[str] = Field(default_factory=list)
+
+
+class Check(BaseModel):
+    area: str
+    check: str
+    met: bool
+    cites: list[str] = Field(default_factory=list, description="E# or T# ids supporting the judgment")
+    note: str = ""
+
+
+class AreaReport(BaseModel):
+    area: str
+    status: str
+    met: int
+    total: int
+    evidence_strength: str
+    checks: list[Check]
+
+
+class Contact(BaseModel):
+    name: str = Field(description="Office, program or organization, e.g. a city permits office")
+    why: str = Field(description="What to ask them, one sentence")
+    cites: list[str] = Field(description="E# ids of the evidence that names this contact")
+    url: str = ""  # filled by code from the cited evidence, never by Claude
+
+
+class Readiness(BaseModel):
+    areas: list[AreaReport]
+    top_gaps: list[str] = Field(default_factory=list)
+    contacts: list[Contact] = Field(default_factory=list)
+
+
+def readiness_status(met: int) -> str:
+    if met >= 3:
+        return "Ready"
+    if met == 2:
+        return "Shaky"
+    return "Not addressed"

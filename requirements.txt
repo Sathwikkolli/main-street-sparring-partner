@@ -1,0 +1,7 @@
+streamlit
+anthropic
+tavily-python
+pydantic>=2
+pyyaml
+python-dotenv
+pytest
