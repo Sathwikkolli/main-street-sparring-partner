@@ -4,7 +4,7 @@
 
 **Track: Main Street · Detroit** · Claude Community × Tavily Build Day, December 12, 2026
 
-**▶️ [Watch the 2-minute demo](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view)**: a real live meeting, recorded end to end.
+**🚀 [Try the live app](https://sathwikkolli-main-street-sparring-partner-app-ekbpqt.streamlit.app/)** · **▶️ [Watch the 2-minute demo](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view)**: a real live meeting, recorded end to end.
 
 **Before a Detroit founder signs a lease, a tough local advisor researches their block live, asks the three questions they're least ready for, and hands them a plan: what to fix, what to find out, and who to call.**
 
@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | **Local impact** | Built for first-time owners on Detroit corridors like Livernois. Research targets their block: nearby competitors, local closures, City of Detroit permits and zoning, Detroit grant programs. |
-| **It works** | A live run takes about 76 s end to end. 66 tests (including headless UI tests) run on every push. → [Demo video](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view) · [What a meeting looks like](#what-a-meeting-looks-like) |
+| **It works** | [Deployed on Streamlit Community Cloud](https://sathwikkolli-main-street-sparring-partner-app-ekbpqt.streamlit.app/). A live run takes about 76 s end to end. 66 tests (including headless UI tests) run on every push. → [Demo video](https://drive.google.com/file/d/1B5nfJkOdVP-0l-HPuGIJIGmG759xtMVc/view) · [What a meeting looks like](#what-a-meeting-looks-like) |
 | **Real Claude + Tavily** | A Claude research agent decides what to search and when to stop. Tavily `search` and `extract` run live. Every call is visible in the app's "Behind the scenes" tab. → [How it works](#how-it-works) |
 | **Originality** | It's a sparring partner, not a chatbot. It challenges the founder's claims with cited local evidence, and code enforces every trust rule. → [Trust, enforced by code](#trust-enforced-by-code) |
 | **Usefulness** | The founder leaves with homework, the offices to call (only ones named in the sources), and a downloadable report. → [The report](#the-report) |
@@ -148,6 +148,8 @@ The full audit, with every item and its status, is in [`docs/audit-todo.md`](doc
 ## Run it
 
 Requires Python 3.12+ and API keys for Anthropic and Tavily.
+
+**Deployed version:** [the live app](https://sathwikkolli-main-street-sparring-partner-app-ekbpqt.streamlit.app/) runs on Streamlit Community Cloud from `main`, and redeploys on every push. Its keys live in the app's secrets. An optional `ACCESS_CODE` secret gates the app, and `MAX_MEETINGS` (default 5) caps meetings per visit.
 
 Windows (PowerShell):
 
