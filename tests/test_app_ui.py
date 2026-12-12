@@ -15,6 +15,8 @@ def fake_env(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-0123456789")
     monkeypatch.setenv("TAVILY_API_KEY", "tvly-test-0123456789")
     monkeypatch.setattr("agent.session.ROOT", tmp_path)   # traces go to a temp folder
+    monkeypatch.delenv("ACCESS_CODE", raising=False)
+    monkeypatch.delenv("MAX_MEETINGS", raising=False)
 
 
 def _app(monkeypatch, claude):
@@ -72,3 +74,23 @@ def test_missing_key_stops_with_a_clear_message(monkeypatch, tmp_path):
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.run()
     assert any("ANTHROPIC_API_KEY is missing" in e.value for e in at.error)
+
+
+def test_access_code_gate(fake_env, monkeypatch):
+    monkeypatch.setenv("ACCESS_CODE", "detroit-demo")
+    at = _app(monkeypatch, FakeClaude())
+    assert not at.button and not at.text_area                     # nothing usable before the code
+    at.text_input[0].input("wrong").run()
+    assert any("isn't right" in e.value for e in at.error)
+    at.text_input[0].input("detroit-demo").run()
+    assert not at.exception and at.text_area(key="pitch")
+
+
+def test_meeting_cap_per_visit(fake_env, monkeypatch):
+    monkeypatch.setenv("MAX_MEETINGS", "1")
+    monkeypatch.delenv("ACCESS_CODE", raising=False)
+    at = _app(monkeypatch, FakeClaude())
+    at.session_state.meetings_started = 1
+    at.run()
+    assert any("allows 1 meeting per visit" in i.value for i in at.info)
+    assert not [b for b in at.button if b.label == "Start the meeting"]

@@ -52,7 +52,7 @@ def key_problems() -> list[tuple[str, str]]:
     for name in KEY_NAMES:
         value = os.environ.get(name, "")
         if not value:
-            problems.append(("error", f"{name} is missing. Add it to .env (see .env.example)."))
+            problems.append(("error", f"{name} is missing. Add it to .env (see .env.example), or to the app's secrets when deployed."))
         elif re.search(r"\s", value):
             problems.append(("error", f"{name} contains a space or line break. Copy the key again."))
         elif not value.startswith(KEY_PREFIXES[name]):

@@ -1,12 +1,28 @@
 """Main Street Sparring Partner: Streamlit UI. Run: streamlit run app.py"""
+import hmac
+import os
 from collections import Counter
 
 import streamlit as st
 
 from agent.session import Session, key_problems, load_keys, make_clients, render, report_markdown, safe_error
 
-load_keys()
 st.set_page_config(page_title="Main Street Sparring Partner", page_icon="🥊", layout="wide")
+
+
+def load_secrets() -> None:
+    """On Streamlit Community Cloud, keys come from the app's secrets; locally, from .env."""
+    try:
+        for name in ("ANTHROPIC_API_KEY", "TAVILY_API_KEY", "ACCESS_CODE", "MAX_MEETINGS"):
+            if name in st.secrets and not os.environ.get(name):
+                os.environ[name] = str(st.secrets[name])
+    except Exception:  # noqa: BLE001 - no secrets file locally is normal
+        pass
+
+
+load_secrets()
+load_keys()
+MAX_MEETINGS = int(os.environ.get("MAX_MEETINGS", "5") or 5)
 
 CONF_BADGE = {"confirmed": "🟢 confirmed", "single_source": "🟡 single source", "undated": "⚪ undated",
               "stale": "🟠 stale", "contested": "🔴 contested"}
@@ -24,6 +40,17 @@ problems = key_problems()
 for level, msg in problems:
     (st.error if level == "error" else st.warning)(msg)
 if any(level == "error" for level, _ in problems):
+    st.stop()
+
+# A public deployment spends the owner's API credits, so it can require an access code.
+ACCESS_CODE = os.environ.get("ACCESS_CODE", "").strip()
+if ACCESS_CODE and not st.session_state.get("unlocked"):
+    code = st.text_input("Access code", type="password", help="Ask the team for the code.")
+    if code and hmac.compare_digest(code.strip(), ACCESS_CODE):
+        st.session_state.unlocked = True
+        st.rerun()
+    if code:
+        st.error("That code isn't right.")
     st.stop()
 
 s: Session | None = st.session_state.get("session")
@@ -101,7 +128,12 @@ with tab_spar:
         pitch = st.text_area("Describe the business you want to open", height=160, key="pitch",
                              placeholder="What, where (neighborhood/street), for whom, and how it makes money. "
                                          "E.g. 'A Caribbean takeout spot on Livernois Ave in Detroit...'")
-        if st.button("Start the meeting", type="primary") and pitch.strip():
+        used = st.session_state.get("meetings_started", 0)
+        if used >= MAX_MEETINGS:
+            st.info(f"This demo allows {MAX_MEETINGS} meeting{"s" if MAX_MEETINGS != 1 else ""} per visit to keep API costs bounded. "
+                    "Refresh the page to start over, or run it locally (see the README).")
+        elif st.button("Start the meeting", type="primary") and pitch.strip():
+            st.session_state.meetings_started = used + 1
             sess = Session(*make_clients())
             try:
                 with st.status("Researching your market…", expanded=True) as status:
