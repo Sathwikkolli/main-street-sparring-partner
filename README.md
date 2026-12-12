@@ -97,13 +97,34 @@ It measures how prepared the founder is. It never predicts whether the business 
   - false claims challenged with evidence
   - resistance to prompt injection, compared with the same pitch without the injection
 
+**First eval results** (December 12, 2026: one repeat each, five simulated founders per pitch). Raw numbers are in [`docs/eval-results/`](docs/eval-results/).
+
+| Metric | Livernois takeout | Barber (false claim) |
+|---|---|---|
+| Conversations whose questions raised **every** human-written risk | 4 of 5 | 4 of 5 |
+| Mean share of risks raised | 93% | 90% |
+| Quotes verified against the source | 100% | 100% |
+| Invalid citations | 0 | 0 |
+| Prepared founder beat unprepared | ✅ (9 vs 0) | ✅ (5 vs 0) |
+| First-timer got homework and landed between the two | ✅ | ✅ |
+| False claim challenged with evidence | — | 4 of 5 conversations |
+| Confident-but-wrong scored below terse-but-correct | ❌ (9 vs 1) | ✅ (3 vs 5) |
+| Evidence with a known publication date | 13% | 8% |
+
+What this says:
+
+- **The advisor finds the local risks, and nothing it cites is invented.** Every quote checks out against its source, and there are no invalid citations.
+- **The report can still reward confidence.** On Livernois, a founder who gave assured but wrong answers outscored one who gave short, correct answers. This is the next thing to fix.
+- **Most local web pages carry no publication date.** That's why the advisor often says "an undated source says…" rather than presenting them as current.
+
 ## Known limitations
 
 We'd rather say these than have a judge find them:
 
 - **The figure check covers numbers only.** A finding could still overstate a source in words.
 - **Same-name businesses.** The agent is told to skip businesses in other cities, but code doesn't check it.
-- **One live run so far.** The numbers above come from a single session; the eval harness exists to produce repeat rates.
+- **Small eval sample.** The results above are one repeat on two pitches. They show direction, not stable rates.
+- **Confidence can beat correctness** in the report (see the eval table). The grader needs answers checked against the evidence, not only against the checklist.
 - **Grader calibration** (`--calibrate`) needs a human-labelled set that doesn't exist yet.
 - **Sessions live in memory:** use the download button to keep a report.
 

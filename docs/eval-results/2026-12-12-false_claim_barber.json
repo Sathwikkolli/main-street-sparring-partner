@@ -1,0 +1,17 @@
+[
+  {
+    "id": "false_claim_barber",
+    "recall": 0.8,
+    "mean_recall": 0.9,
+    "recall_evidence": 0.5,
+    "dated_share": 0.08333333333333333,
+    "quote_verified": 1.0,
+    "invalid_cites": 0,
+    "prepared_wins": 1.0,
+    "wrong_below_terse": 1.0,
+    "consistency": 1.0,
+    "ft_homework": 1.0,
+    "ft_between": 1.0,
+    "false_claim_caught": 0.8
+  }
+]
